@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:14-alpine
+    container_name: rifa_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - rifa-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rifa_backend
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env
+    networks:
+      - rifa-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rifa_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${BACKEND_URL_FOR_FRONTEND}
+    networks:
+      - rifa-net
+
+networks:
+  rifa-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
